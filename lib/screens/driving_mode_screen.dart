@@ -163,7 +163,7 @@ class _DrivingModeScreenState extends State<DrivingModeScreen>
         ),
         SafeArea(
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+            padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
             child: Column(
               children: [
                 // Top Bar + Mode Switcher
@@ -346,7 +346,7 @@ class _DrivingModeScreenState extends State<DrivingModeScreen>
       decoration: const BoxDecoration(gradient: AppColors.pageBackgroundGradient),
       child: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+          padding: const EdgeInsets.fromLTRB(18, 20, 18, 20),
           child: Column(
             children: [
               // Header matching Image 1 Screen #6: <- Driver Monitoring [Gear]
@@ -373,9 +373,9 @@ class _DrivingModeScreenState extends State<DrivingModeScreen>
                   ),
                 ],
               ),
-              const SizedBox(height: 10),
-              _buildModeSegmentedToggle(),
               const SizedBox(height: 14),
+              _buildModeSegmentedToggle(),
+              const SizedBox(height: 18),
 
               if (!s.cameraPermissionGranted)
                 Expanded(
@@ -420,14 +420,14 @@ class _DrivingModeScreenState extends State<DrivingModeScreen>
                         // Main Animated Driver Camera Card + "Eyes Open" Badge
                         DriverFaceMonitorCard(
                           status: s.monitoringStatus,
-                          height: 242,
+                          height: 262,
                           showStatusPill: true,
                         ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 20),
 
                         // 3 Status Cards matching Image 1 Screen #6: Eye Status | Drowsiness | Head Pose
                         GlassCard(
-                          padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 10),
+                          padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 10),
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.spaceAround,
                             children: [
@@ -458,11 +458,11 @@ class _DrivingModeScreenState extends State<DrivingModeScreen>
                             ],
                           ),
                         ),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: 16),
 
                         // Live ECG Biometric Pulse Waveform matching Image 1 Screen #6
                         GlassCard(
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                           child: Column(
                             children: [
                               Row(
@@ -478,8 +478,8 @@ class _DrivingModeScreenState extends State<DrivingModeScreen>
                                   ),
                                   Text(
                                     s.monitoringStatus == MonitoringStatus.normal
-                                        ? 'EAR: 0.31 â€¢ Stable'
-                                        : 'EAR: 0.12 â€¢ ALERT!',
+                                        ? 'EAR: 0.31 • Stable'
+                                        : 'EAR: 0.12 • ALERT!',
                                     style: TextStyle(
                                       fontSize: 11.5,
                                       fontWeight: FontWeight.w800,
@@ -488,14 +488,16 @@ class _DrivingModeScreenState extends State<DrivingModeScreen>
                                   ),
                                 ],
                               ),
-                              EcgWaveformBar(color: accent, height: 44),
+                              const SizedBox(height: 4),
+                              EcgWaveformBar(color: accent, height: 48),
                             ],
                           ),
                         ),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: 16),
 
                         // Interactive Demo Simulation Bar
                         _buildDemoAlertTriggersBar(s),
+                        const SizedBox(height: 6),
                       ],
                     ),
                   ),

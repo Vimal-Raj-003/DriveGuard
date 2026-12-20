@@ -133,6 +133,9 @@ class PrimaryGradientButton extends StatelessWidget {
   final bool isLoading;
   final Gradient? gradient;
   final double height;
+  final double fontSize;
+  final double arrowSize;
+  final double arrowSpacing;
 
   const PrimaryGradientButton({
     super.key,
@@ -143,6 +146,9 @@ class PrimaryGradientButton extends StatelessWidget {
     this.isLoading = false,
     this.gradient,
     this.height = 52,
+    this.fontSize = 15.5,
+    this.arrowSize = 19,
+    this.arrowSpacing = 8,
   });
 
   @override
@@ -194,17 +200,17 @@ class PrimaryGradientButton extends StatelessWidget {
                             label,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: Colors.white,
-                              fontSize: 15.5,
+                              fontSize: fontSize,
                               fontWeight: FontWeight.w700,
                               letterSpacing: 0.1,
                             ),
                           ),
                         ),
                         if (trailingArrow) ...[
-                          const SizedBox(width: 8),
-                          const Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 19),
+                          SizedBox(width: arrowSpacing),
+                          Icon(Icons.arrow_forward_rounded, color: Colors.white, size: arrowSize),
                         ],
                       ],
                     ),

@@ -37,7 +37,7 @@ class DrowsinessAlertScreen extends StatelessWidget {
         ),
         child: SafeArea(
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
+            padding: const EdgeInsets.fromLTRB(22, 22, 22, 24),
             child: Column(
               children: [
                 Row(
@@ -224,7 +224,7 @@ class DistractionAlertScreen extends StatelessWidget {
         ),
         child: SafeArea(
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
+            padding: const EdgeInsets.fromLTRB(22, 22, 22, 24),
             child: Column(
               children: [
                 Row(
@@ -425,7 +425,7 @@ class _AccidentSosScreenState extends State<AccidentSosScreen> {
             decoration: const BoxDecoration(gradient: AppColors.sosScreenGradient),
             child: SafeArea(
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
+                padding: const EdgeInsets.fromLTRB(22, 22, 22, 24),
                 child: !_alertDispatched
                     ? _buildCountdownView()
                     : _buildDispatchedSupportView(hasLocPerm, contacts),
