@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import '../models/app_models.dart';
 import '../state/app_state.dart';
@@ -758,29 +759,12 @@ class _AuthScreenState extends State<AuthScreen> {
                               },
                             ),
 
-                          // OTP Verification field (shown after tapping Send OTP)
+                          // 4-Box OTP Verification (shown after tapping Send OTP)
                           if (_otpSent) ...[
-                            const SizedBox(height: 14),
-                            _CleanPillInput(
+                            const SizedBox(height: 22),
+                            _OtpBoxesInput(
                               controller: _otpCtrl,
-                              hintText: 'Enter 4-digit OTP (Demo: 4829)',
-                              icon: Icons.verified_user_outlined,
-                              iconColor: AppColors.safeGreen,
-                              keyboardType: TextInputType.number,
-                              suffix: TextButton(
-                                onPressed: _sendOtpOrContinue,
-                                child: const Text(
-                                  'Resend',
-                                  style: TextStyle(
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.w700,
-                                    color: AppColors.primaryBlue,
-                                  ),
-                                ),
-                              ),
-                              validator: (v) => (v == null || v.trim().length < 4)
-                                  ? 'Enter 4-digit OTP'
-                                  : null,
+                              onResend: _sendOtpOrContinue,
                             ),
                           ],
 
@@ -904,18 +888,14 @@ class _CleanPillInput extends StatelessWidget {
   final TextEditingController controller;
   final String hintText;
   final IconData icon;
-  final Color iconColor;
   final TextInputType? keyboardType;
-  final Widget? suffix;
   final String? Function(String?)? validator;
 
   const _CleanPillInput({
     required this.controller,
     required this.hintText,
     required this.icon,
-    this.iconColor = AppColors.navyMuted,
     this.keyboardType,
-    this.suffix,
     this.validator,
   });
 
@@ -942,10 +922,9 @@ class _CleanPillInput extends StatelessWidget {
         contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
         prefixIcon: Padding(
           padding: const EdgeInsets.only(left: 14, right: 10),
-          child: Icon(icon, color: iconColor, size: 21),
+          child: Icon(icon, color: AppColors.navyMuted, size: 21),
         ),
         prefixIconConstraints: const BoxConstraints(minWidth: 44, minHeight: 24),
-        suffixIcon: suffix,
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
           borderSide: const BorderSide(color: Color(0xFFCBD5E1), width: 1.1),
@@ -963,6 +942,160 @@ class _CleanPillInput extends StatelessWidget {
           borderSide: const BorderSide(color: AppColors.dangerRed, width: 1.5),
         ),
       ),
+    );
+  }
+}
+
+class _OtpBoxesInput extends StatefulWidget {
+  final TextEditingController controller;
+  final VoidCallback onResend;
+
+  const _OtpBoxesInput({
+    required this.controller,
+    required this.onResend,
+  });
+
+  @override
+  State<_OtpBoxesInput> createState() => _OtpBoxesInputState();
+}
+
+class _OtpBoxesInputState extends State<_OtpBoxesInput> {
+  late final List<TextEditingController> _digitCtrls;
+  late final List<FocusNode> _focusNodes;
+
+  @override
+  void initState() {
+    super.initState();
+    final initial = widget.controller.text.trim();
+    _digitCtrls = List.generate(
+      4,
+      (i) => TextEditingController(text: i < initial.length ? initial[i] : ''),
+    );
+    _focusNodes = List.generate(4, (_) => FocusNode());
+  }
+
+  @override
+  void dispose() {
+    for (final c in _digitCtrls) {
+      c.dispose();
+    }
+    for (final f in _focusNodes) {
+      f.dispose();
+    }
+    super.dispose();
+  }
+
+  void _syncToMainController(FormFieldState<String> field) {
+    final combined = _digitCtrls.map((c) => c.text).join();
+    widget.controller.text = combined;
+    field.didChange(combined);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FormField<String>(
+      initialValue: widget.controller.text,
+      validator: (v) {
+        final code = (v ?? widget.controller.text).trim();
+        if (code.length < 4) return 'Enter all 4 OTP digits';
+        return null;
+      },
+      builder: (field) {
+        return Column(
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: List.generate(4, (idx) {
+                return Container(
+                  width: 54,
+                  height: 56,
+                  margin: EdgeInsets.only(right: idx < 3 ? 12 : 0),
+                  child: TextField(
+                    controller: _digitCtrls[idx],
+                    focusNode: _focusNodes[idx],
+                    textAlign: TextAlign.center,
+                    keyboardType: TextInputType.number,
+                    maxLength: 1,
+                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.navyDark,
+                    ),
+                    decoration: InputDecoration(
+                      counterText: '',
+                      filled: true,
+                      fillColor: Colors.white,
+                      contentPadding: EdgeInsets.zero,
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: BorderSide(
+                          color: field.hasError
+                              ? AppColors.dangerRed
+                              : const Color(0xFFCBD5E1),
+                          width: 1.3,
+                        ),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: const BorderSide(
+                          color: AppColors.primaryBlue,
+                          width: 1.8,
+                        ),
+                      ),
+                    ),
+                    onChanged: (val) {
+                      if (val.isNotEmpty && idx < 3) {
+                        _focusNodes[idx + 1].requestFocus();
+                      } else if (val.isEmpty && idx > 0) {
+                        _focusNodes[idx - 1].requestFocus();
+                      }
+                      _syncToMainController(field);
+                    },
+                  ),
+                );
+              }),
+            ),
+            if (field.hasError) ...[
+              const SizedBox(height: 6),
+              Text(
+                field.errorText ?? '',
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: AppColors.dangerRed,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+            const SizedBox(height: 8),
+            Wrap(
+              alignment: WrapAlignment.center,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                const Text(
+                  'Demo OTP: 4829  •  ',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: AppColors.textSecondary,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                GestureDetector(
+                  onTap: widget.onResend,
+                  child: const Text(
+                    'Resend OTP',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.primaryBlue,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        );
+      },
     );
   }
 }
