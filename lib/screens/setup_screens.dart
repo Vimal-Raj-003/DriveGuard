@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import '../models/app_models.dart';
 import '../state/app_state.dart';
@@ -34,13 +34,71 @@ class _UserDetailsSetupScreenState extends State<UserDetailsSetupScreen> {
   late String _vehicleType;
   late int _avatarIndex;
 
-  static const _vehicleTypes = [
-    'Electric Sedan',
-    'SUV / Crossover',
-    'Hatchback',
-    'Commercial Cab',
-    'Heavy Fleet Truck',
+  static const _tnVehicleCatalog = [
+    (
+      type: 'Electric Sedan',
+      models: 'Hyundai Ioniq 5, Tata Tigor.ev, BYD Seal',
+      icon: Icons.electric_car_rounded,
+    ),
+    (
+      type: 'Electric SUV (EV)',
+      models: 'Tata Nexon.ev, Punch.ev, MG Windsor EV, MG ZS EV, XUV400',
+      icon: Icons.ev_station_rounded,
+    ),
+    (
+      type: 'Hatchback',
+      models: 'Maruti Swift, Baleno, Alto K10, Hyundai i20, Tata Altroz',
+      icon: Icons.directions_car_rounded,
+    ),
+    (
+      type: 'Compact Sedan',
+      models: 'Maruti Dzire, Honda Amaze, Hyundai Aura',
+      icon: Icons.directions_car_filled_rounded,
+    ),
+    (
+      type: 'Mid-Size Sedan',
+      models: 'Honda City, Hyundai Verna, VW Virtus, Skoda Slavia',
+      icon: Icons.time_to_leave_rounded,
+    ),
+    (
+      type: 'Sub-Compact SUV',
+      models: 'Tata Punch, Tata Nexon, Maruti Brezza, Hyundai Venue, Kia Sonet',
+      icon: Icons.airport_shuttle_rounded,
+    ),
+    (
+      type: 'SUV / Crossover',
+      models: 'Hyundai Creta, Kia Seltos, Grand Vitara, Scorpio-N, XUV700, Thar',
+      icon: Icons.terrain_rounded,
+    ),
+    (
+      type: 'MUV / MPV (7-Seater)',
+      models: 'Toyota Innova Crysta / Hycross, Maruti Ertiga, Kia Carens, XL6',
+      icon: Icons.family_restroom_rounded,
+    ),
+    (
+      type: 'Commercial Cab / Taxi',
+      models: 'Dzire Tour, Toyota Etios, Ertiga Tour',
+      icon: Icons.local_taxi_rounded,
+    ),
+    (
+      type: 'Tourist Van / Traveller',
+      models: 'Force Traveller, Tata Winger',
+      icon: Icons.airport_shuttle_outlined,
+    ),
+    (
+      type: 'Pickup / Light Commercial',
+      models: 'Mahindra Bolero Camper, Tata Ace, Ashok Leyland Dost',
+      icon: Icons.local_shipping_outlined,
+    ),
+    (
+      type: 'Heavy Fleet Truck',
+      models: 'Ashok Leyland, Tata Prima / Signa, BharatBenz',
+      icon: Icons.local_shipping_rounded,
+    ),
   ];
+
+  static List<String> get _vehicleTypes =>
+      _tnVehicleCatalog.map((e) => e.type).toList();
 
   static const _avatarColors = [
     Color(0xFF1E78F0),
@@ -130,6 +188,137 @@ class _UserDetailsSetupScreenState extends State<UserDetailsSetupScreen> {
           color: AppColors.navyMuted,
         ),
       ),
+    );
+  }
+
+  void _openVehicleSearchSheet() {
+    String query = '';
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+      ),
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (ctx, setSheetState) {
+            final filtered = _tnVehicleCatalog.where((item) {
+              final q = query.trim().toLowerCase();
+              if (q.isEmpty) return true;
+              return item.type.toLowerCase().contains(q) ||
+                  item.models.toLowerCase().contains(q);
+            }).toList();
+
+            return DraggableScrollableSheet(
+              initialChildSize: 0.72,
+              minChildSize: 0.45,
+              maxChildSize: 0.9,
+              expand: false,
+              builder: (ctx, scrollCtrl) {
+                return Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text(
+                            'Search Vehicle Type & Models',
+                            style: TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.navyDark,
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: () => Navigator.pop(ctx),
+                            child: const Text('Close'),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      TextField(
+                        autofocus: true,
+                        onChanged: (v) => setSheetState(() => query = v),
+                        decoration: _fieldDecoration(
+                          hint: 'Search type or TN car (e.g. Creta, Nexon, Innova)',
+                          icon: Icons.search_rounded,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Expanded(
+                        child: filtered.isEmpty
+                            ? const Center(
+                                child: Text(
+                                  'No matching vehicle types found',
+                                  style: TextStyle(color: AppColors.textSecondary),
+                                ),
+                              )
+                            : ListView.separated(
+                                controller: scrollCtrl,
+                                itemCount: filtered.length,
+                                separatorBuilder: (_, _) => const Divider(height: 1),
+                                itemBuilder: (ctx, i) {
+                                  final item = filtered[i];
+                                  final isSelected = item.type == _vehicleType;
+                                  return ListTile(
+                                    contentPadding: const EdgeInsets.symmetric(
+                                      horizontal: 4,
+                                      vertical: 4,
+                                    ),
+                                    leading: CircleAvatar(
+                                      backgroundColor: isSelected
+                                          ? AppColors.primaryBlue
+                                          : AppColors.skySurface,
+                                      child: Icon(
+                                        item.icon,
+                                        color: isSelected
+                                            ? Colors.white
+                                            : AppColors.primaryBlue,
+                                        size: 20,
+                                      ),
+                                    ),
+                                    title: Text(
+                                      item.type,
+                                      style: TextStyle(
+                                        fontSize: 14.5,
+                                        fontWeight: FontWeight.w800,
+                                        color: isSelected
+                                            ? AppColors.primaryBlue
+                                            : AppColors.navyDark,
+                                      ),
+                                    ),
+                                    subtitle: Text(
+                                      item.models,
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        color: AppColors.textSecondary,
+                                      ),
+                                    ),
+                                    trailing: isSelected
+                                        ? const Icon(
+                                            Icons.check_circle_rounded,
+                                            color: AppColors.primaryBlue,
+                                          )
+                                        : null,
+                                    onTap: () {
+                                      setState(() => _vehicleType = item.type);
+                                      Navigator.pop(ctx);
+                                    },
+                                  );
+                                },
+                              ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            );
+          },
+        );
+      },
     );
   }
 
@@ -335,18 +524,60 @@ class _UserDetailsSetupScreenState extends State<UserDetailsSetupScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               _fieldLabel('Vehicle Type'),
-                              DropdownButtonFormField<String>(
-                                initialValue: _vehicleType,
-                                decoration: _fieldDecoration(
-                                  hint: 'Select vehicle type',
-                                  icon: Icons.directions_car_outlined,
-                                ),
-                                items: _vehicleTypes
-                                    .map((vt) => DropdownMenuItem(value: vt, child: Text(vt)))
-                                    .toList(),
-                                onChanged: (val) {
-                                  if (val != null) setState(() => _vehicleType = val);
-                                },
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(
+                                    child: DropdownButtonFormField<String>(
+                                      initialValue: _vehicleType,
+                                      isExpanded: true,
+                                      menuMaxHeight: 320,
+                                      decoration: _fieldDecoration(
+                                        hint: 'Select vehicle type',
+                                        icon: Icons.directions_car_outlined,
+                                      ),
+                                      items: _vehicleTypes
+                                          .map(
+                                            (vt) => DropdownMenuItem(
+                                              value: vt,
+                                              child: Text(
+                                                vt,
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
+                                            ),
+                                          )
+                                          .toList(),
+                                      onChanged: (val) {
+                                        if (val != null) setState(() => _vehicleType = val);
+                                      },
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Tooltip(
+                                    message: 'Search Vehicle Type & Models',
+                                    child: InkWell(
+                                      onTap: _openVehicleSearchSheet,
+                                      borderRadius: BorderRadius.circular(14),
+                                      child: Container(
+                                        width: 50,
+                                        height: 50,
+                                        decoration: BoxDecoration(
+                                          color: AppColors.skySurface,
+                                          borderRadius: BorderRadius.circular(14),
+                                          border: Border.all(
+                                            color: AppColors.primaryBlue.withValues(alpha: 0.35),
+                                            width: 1.2,
+                                          ),
+                                        ),
+                                        child: const Icon(
+                                          Icons.search_rounded,
+                                          color: AppColors.primaryBlue,
+                                          size: 23,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
                               const SizedBox(height: 14),
                               _fieldLabel('Vehicle Make & Model'),
@@ -998,7 +1229,7 @@ class _EmergencyContactSetupScreenState extends State<EmergencyContactSetupScree
                                             ),
                                             const SizedBox(height: 2),
                                             Text(
-                                              '${c.relation} • ${c.phone}',
+                                              '${c.relation} â€¢ ${c.phone}',
                                               style: const TextStyle(
                                                 fontSize: 12.5,
                                                 color: AppColors.textSecondary,
@@ -1038,7 +1269,7 @@ class _EmergencyContactSetupScreenState extends State<EmergencyContactSetupScree
                     PrimaryGradientButton(
                       label: widget.isStandalone
                           ? 'Save & Return'
-                          : 'Complete Setup → Home Dashboard',
+                          : 'Complete Setup â†’ Home Dashboard',
                       onPressed: contacts.isEmpty
                           ? null
                           : () {

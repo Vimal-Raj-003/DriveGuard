@@ -625,30 +625,60 @@ class SpeedometerArcGauge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isOverLimit = speedKmh > speedLimit;
+    final startColor = isOverLimit
+        ? const Color(0xFFF97316)
+        : (speedKmh <= 60 ? const Color(0xFF10B981) : const Color(0xFF2584F4));
+    final endColor = isOverLimit
+        ? AppColors.dangerRed
+        : (speedKmh <= 60 ? const Color(0xFF06B6D4) : const Color(0xFF2CE0A3));
+
     return SizedBox(
-      width: 240,
-      height: 185,
+      width: 250,
+      height: 196,
       child: Stack(
         alignment: Alignment.center,
         children: [
           CustomPaint(
-            size: const Size(230, 180),
+            size: const Size(240, 190),
             painter: _ArcGaugePainter(
               progress: (speedKmh / 120).clamp(0.0, 1.0),
-              startColor: const Color(0xFF2584F4),
-              endColor: isOverLimit ? AppColors.dangerRed : const Color(0xFF2CE0A3),
+              startColor: startColor,
+              endColor: endColor,
+              showTicks: true,
             ),
           ),
           Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const SizedBox(height: 22),
+              const SizedBox(height: 14),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2.5),
+                decoration: BoxDecoration(
+                  color: (isOverLimit ? AppColors.dangerRed : AppColors.primaryBlue)
+                      .withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  isOverLimit
+                      ? 'OVERSPEED!'
+                      : (speedKmh == 0
+                          ? 'PARKED'
+                          : (speedKmh > 65 ? 'D • SPORT' : 'D • ECO')),
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.6,
+                    color: isOverLimit ? AppColors.dangerRed : AppColors.primaryBlue,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 2),
               Text(
                 '$speedKmh',
                 style: TextStyle(
                   fontSize: 54,
                   height: 1.0,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w900,
                   color: isOverLimit ? AppColors.dangerRed : AppColors.navyDark,
                   letterSpacing: -1.5,
                 ),
@@ -657,16 +687,16 @@ class SpeedometerArcGauge extends StatelessWidget {
               const Text(
                 'km/h',
                 style: TextStyle(
-                  fontSize: 15,
+                  fontSize: 14.5,
                   fontWeight: FontWeight.w600,
                   color: AppColors.navyMuted,
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 10),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.92),
+                  color: Colors.white.withValues(alpha: 0.94),
                   borderRadius: BorderRadius.circular(20),
                   boxShadow: AppColors.softCardShadow,
                 ),
@@ -787,22 +817,39 @@ class _ArcGaugePainter extends CustomPainter {
   final Color startColor;
   final Color endColor;
   final double strokeWidth;
+  final bool showTicks;
 
   _ArcGaugePainter({
     required this.progress,
     required this.startColor,
     required this.endColor,
     this.strokeWidth = 14,
+    this.showTicks = false,
   });
 
   @override
   void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height * 0.62);
+    final center = Offset(size.width / 2, size.height * 0.60);
     final radius = (size.width / 2) - strokeWidth;
-    const startAngle = math.pi * 0.82;
-    const sweepTotal = math.pi * 1.36;
+    const startAngle = math.pi * 0.80;
+    const sweepTotal = math.pi * 1.40;
 
     final rect = Rect.fromCircle(center: center, radius: radius);
+
+    // Subtle outer halo ring matching Tesla HUD reference
+    if (showTicks) {
+      canvas.drawArc(
+        Rect.fromCircle(center: center, radius: radius + 10),
+        startAngle,
+        sweepTotal,
+        false,
+        Paint()
+          ..color = AppColors.primaryBlue.withValues(alpha: 0.14)
+          ..strokeWidth = 2.0
+          ..style = PaintingStyle.stroke
+          ..strokeCap = StrokeCap.round,
+      );
+    }
 
     // Track background
     canvas.drawArc(
@@ -811,13 +858,35 @@ class _ArcGaugePainter extends CustomPainter {
       sweepTotal,
       false,
       Paint()
-        ..color = AppColors.primaryBlue.withValues(alpha: 0.12)
+        ..color = AppColors.primaryBlue.withValues(alpha: 0.13)
         ..strokeWidth = strokeWidth
         ..style = PaintingStyle.stroke
         ..strokeCap = StrokeCap.round,
     );
 
-    // Active progress gradient arc
+    // Clean INNER radial tick marks inside the arc (exact Reference Image 1 style!)
+    if (showTicks) {
+      const tickCount = 32;
+      for (int i = 0; i <= tickCount; i++) {
+        final t = i / tickCount;
+        final angle = startAngle + sweepTotal * t;
+        final isMajor = i % 4 == 0;
+        final outerR = radius - strokeWidth * 0.72;
+        final innerR = outerR - (isMajor ? 10.0 : 5.5);
+        final p1 = Offset(center.dx + math.cos(angle) * innerR, center.dy + math.sin(angle) * innerR);
+        final p2 = Offset(center.dx + math.cos(angle) * outerR, center.dy + math.sin(angle) * outerR);
+        canvas.drawLine(
+          p1,
+          p2,
+          Paint()
+            ..color = AppColors.navyMuted.withValues(alpha: isMajor ? 0.45 : 0.22)
+            ..strokeWidth = isMajor ? 1.9 : 1.1
+            ..strokeCap = StrokeCap.round,
+        );
+      }
+    }
+
+    // Active progress gradient arc + glowing white pointer dot
     if (progress > 0) {
       canvas.drawArc(
         rect,
@@ -832,12 +901,32 @@ class _ArcGaugePainter extends CustomPainter {
           ..style = PaintingStyle.stroke
           ..strokeCap = StrokeCap.round,
       );
+
+      if (showTicks) {
+        final tipAngle = startAngle + sweepTotal * progress;
+        final tip = Offset(
+          center.dx + math.cos(tipAngle) * radius,
+          center.dy + math.sin(tipAngle) * radius,
+        );
+        canvas.drawCircle(
+          tip,
+          strokeWidth * 0.56,
+          Paint()..color = endColor.withValues(alpha: 0.32),
+        );
+        canvas.drawCircle(
+          tip,
+          strokeWidth * 0.36,
+          Paint()..color = Colors.white,
+        );
+      }
     }
   }
 
   @override
   bool shouldRepaint(covariant _ArcGaugePainter oldDelegate) =>
-      oldDelegate.progress != progress || oldDelegate.endColor != endColor;
+      oldDelegate.progress != progress ||
+      oldDelegate.endColor != endColor ||
+      oldDelegate.showTicks != showTicks;
 }
 
 /// Car Hero Banner using generated 3D illustration asset with clean fallback
